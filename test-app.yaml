@@ -1,0 +1,70 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: test-app
+  labels:
+    app: test-app
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: test-app
+  template:
+    metadata:
+      labels:
+        app: test-app
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:alpine
+        ports:
+        - containerPort: 80
+        volumeMounts:
+        - name: html
+          mountPath: /usr/share/nginx/html
+      volumes:
+      - name: html
+        configMap:
+          name: test-app-html
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: test-app-html
+data:
+  index.html: |
+    <!DOCTYPE html>
+    <html>
+    <head><title>OpenShift Router Test</title></head>
+    <body>
+      <h1>✓ OpenShift Router Working!</h1>
+      <p>This is a test application accessed through the OpenShift HAProxy Router.</p>
+      <p>Architecture: x86_64 on Kind via Colima</p>
+    </body>
+    </html>
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: test-app
+spec:
+  selector:
+    app: test-app
+  ports:
+  - port: 80
+    targetPort: 80
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: test-app
+spec:
+  host: test-app.local
+  wildcardPolicy: None
+  to:
+    kind: Service
+    name: test-app
+    weight: 100
+  port:
+    targetPort: 80
